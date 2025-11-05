@@ -1,0 +1,43 @@
+networks:
+  myAppNetwork:
+    driver: bridge
+
+services:
+  DbToTestSqlServerWithAspNetCore:
+    container_name: DbToTestSqlServerWithAspNetCore
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    networks:
+      - myAppNetwork
+    healthcheck:
+      test: [ "CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -U sa -P Password123! -Q 'SELECT 1' -C || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Password123!"
+      MSSQL_PID: Developer
+    ports:
+      - "1433:1433"
+
+  ToTestSqlServerWithAspNetCore:
+    container_name: ToTestSqlServerWithAspNetCore
+    image: ${DOCKER_REGISTRY-}api
+    ports:
+      - 8082:8082
+    networks:
+      - myAppNetwork
+    build:
+      context: .
+      dockerfile: ToTestSqlServerWithAspNetCore/Dockerfile
+    depends_on:
+      DbToTestSqlServerWithAspNetCore:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8082
+
+volumes:
+  sqlserver_data:

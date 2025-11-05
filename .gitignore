@@ -1,0 +1,4 @@
+﻿.vs
+ToTestSqlServerWithAspNetCore/bin
+ToTestSqlServerWithAspNetCore/obj
+*.sln
